@@ -1,0 +1,7 @@
+opencv-python-headless
+mediapipe
+imutils
+numpy
+scipy
+playsound==1.2.2
+streamlit
