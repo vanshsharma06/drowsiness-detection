@@ -1,5 +1,12 @@
-from playsound import playsound
+import winsound
 import threading
+import os
+
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+sound_path = os.path.join(BASE_DIR, "beep.wav")
 
 def play_alarm():
-    threading.Thread(target=playsound, args=("beep.wav",), daemon=True).start()
+    def sound():
+        winsound.PlaySound(sound_path, winsound.SND_FILENAME)
+    
+    threading.Thread(target=sound, daemon=True).start()

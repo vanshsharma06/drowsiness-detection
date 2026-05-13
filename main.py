@@ -4,6 +4,7 @@ import time
 import base64
 import csv
 import av
+from alarm import play_alarm
 import numpy as np
 import threading
 from datetime import datetime
@@ -235,42 +236,23 @@ class DrowsinessVideoProcessor(VideoTransformerBase):
                         cv2.FONT_HERSHEY_SIMPLEX, 1, (0,0,255), 2)
 
             if elapsed > 3:
-                shared_state["alarm"] = True   # 🔔 BEEP ON
+                if not shared_state["alarm"]:
+                    shared_state["alarm"] = True
+                    play_alarm()   # 🔥 ALARM TRIGGER
 
         else:
-            shared_state["alarm"] = False      # 🔕 BEEP OFF
+            if shared_state["alarm"]:
+                shared_state["alarm"] = False
 
             if shared_state["eyes_closed_start"] is not None:
                 log_event(shared_state["eyes_closed_start"], time.time())
 
             shared_state["eyes_closed_start"] = None
+
             cv2.putText(img, "Safe", (30,50),
                         cv2.FONT_HERSHEY_SIMPLEX, 1, (0,255,0), 2)
 
         return av.VideoFrame.from_ndarray(img, format="bgr24")
-
-# Audio Processor (Plays Beep on Cloud)
-class DrowsinessAudioProcessor(AudioProcessorBase):
-    def __init__(self):
-        self.sample_rate = 44100
-        self.phase = 0
-
-    def recv(self, frame: av.AudioFrame) -> av.AudioFrame:
-        frame = frame.to_ndarray()
-        samples = frame.shape[1]
-
-        if shared_state["alarm"]:
-            t = np.arange(samples)
-            freq = 1000  # beep frequency
-            beep = (np.sin(2*np.pi*freq*(t+self.phase)/self.sample_rate)*10000).astype(np.int16)
-
-            stereo = np.vstack([beep, beep])
-            self.phase += samples
-
-            return av.AudioFrame.from_ndarray(stereo, layout="stereo", format="s16")
-        else:
-            silence = np.zeros((2, samples), dtype=np.int16)
-            return av.AudioFrame.from_ndarray(silence, layout="stereo", format="s16")
 
 
 # ================== MAIN LAYOUT ==================
@@ -280,14 +262,13 @@ with col_cam:
     st.markdown("### 🎥 Live Camera Feed")
     # Using WebRTC Streamer to replace Local CV2 Loop
     webrtc_streamer(
-        key="drowsiness-cam",
-        mode=WebRtcMode.SENDRECV,
-        rtc_configuration={"iceServers": [{"urls": ["stun:stun.l.google.com:19302"]}]},
-        video_processor_factory=DrowsinessVideoProcessor,
-        audio_processor_factory=DrowsinessAudioProcessor,
-        media_stream_constraints={"video": True, "audio": True}, # Audio True zaruri hai beep ke liye
-        async_processing=True,
-    )
+    key="drowsiness-cam",
+    mode=WebRtcMode.SENDRECV,
+    rtc_configuration={"iceServers": [{"urls": ["stun:stun.l.google.com:19302"]}]},
+    video_processor_factory=DrowsinessVideoProcessor,
+    media_stream_constraints={"video": True, "audio": False},  # ❗ audio false
+    async_processing=True,
+)
 
 # ================== LOAD DATA (YOUR ORIGINAL LOGIC) ==================
 try:

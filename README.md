@@ -12,6 +12,6 @@ If eyes remain closed for more than 10 seconds, a continuous alarm is triggered.
 - Machine Learning (Eye Aspect Ratio)
 
 ## How to Run
-1. Activate virtual environment
+1. Activate virtual environment - venv\Scripts\activate
 2. Install requirements
 3. Run main.py
